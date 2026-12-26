@@ -1,0 +1,119 @@
+# Written by the open-source factory (npm run prove / review): never part of a PR.
+name: factory-proofs
+on:
+  push:
+    branches: ['factory-checks/**']
+permissions:
+  contents: read
+jobs:
+  proofs:
+    name: ${{ matrix.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"commit":"c4c9fcdd194174e9fa0079ce7183516e1d837d62","entries":",0,1,2,3,4,5,6,7,","id":"base","install":"yes","node":"24","python":"3.12"},{"commit":"3f300d771421e3dff130acae10194c2004437d02","entries":",0,1,2,3,4,5,6,7,","id":"branch","install":"yes","node":"24","python":"3.12"}]
+    env:
+      FP_BASE_BRANCH: "main"
+      FP_BRANCH: 3f300d771421e3dff130acae10194c2004437d02
+      FP_COMMIT: ${{ matrix.commit }}
+      FP_INSTALL: ${{ matrix.install }}
+      FP_MANIFEST: 47a3838ee9906224bac2f16947d3a72aca377f66513f894e22cd48650fed6e74
+      FP_TIMEOUT: '1800'
+      FP_VERSION: ${{ matrix.id }}
+      NX_DAEMON: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: this version
+        run: |
+          mkdir -p "$RUNNER_TEMP/fc/res" "$RUNNER_TEMP/fc/proofs"
+          git ls-tree -r -z HEAD .factory-proofs/ | while IFS= read -r -d '' row; do
+            meta=${row%%$'\t'*}; path=${row#*$'\t'}; to="$RUNNER_TEMP/fc/proofs/${path#.factory-proofs/}"
+            mkdir -p "$(dirname -- "$to")"
+            git cat-file blob "${meta##* }" > "$to"
+            case $meta in 100755*) chmod +x "$to";; esac
+          done
+          [ "$(sha256sum < "$RUNNER_TEMP/fc/proofs/manifest.json" | cut -d' ' -f1)" = "$FP_MANIFEST" ]
+          git checkout --quiet --detach "$FP_COMMIT"
+          git update-ref "refs/remotes/origin/$FP_BASE_BRANCH" c4c9fcdd194174e9fa0079ce7183516e1d837d62
+          git symbolic-ref refs/remotes/origin/HEAD "refs/remotes/origin/$FP_BASE_BRANCH"
+          git config --global user.name "$(git log -1 --format=%an)"
+          git config --global user.email "$(git log -1 --format=%ae)"
+          git fetch --quiet --force --tags https://github.com/microsoft/apm || echo "upstream's tags could not be fetched"
+          echo "$FP_VERSION: $(git rev-parse HEAD), tree $(git rev-parse 'HEAD^{tree}')"
+          cat > "$RUNNER_TEMP/fc/setup.sh" <<'FACTORY_EOF'
+          i=$1
+          r="$RUNNER_TEMP/fc/res"
+          echo "$FS_CMD" | base64 -d > "$RUNNER_TEMP/fc/setup-$i.sh"
+          unset FS_CMD
+          bash --noprofile --norc -eo pipefail "$RUNNER_TEMP/fc/setup-$i.sh" 2>&1 | tee "$r/setup-$i.out"
+          c=${PIPESTATUS[0]}
+          echo "$c" > "$r/setup-$i.code"
+          [ "$c" -eq 0 ] || echo "::warning::setup step failed (exit $c)"
+          exit 0
+          FACTORY_EOF
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: package managers
+        run: corepack enable || true
+      - uses: astral-sh/setup-uv@v6
+        if: ${{ !cancelled() && matrix.python != '' }}
+      - name: python environment
+        if: ${{ !cancelled() && matrix.python != '' }}
+        run: |
+          uv venv --seed --python "${{ matrix.python }}" "$GITHUB_WORKSPACE/.venv"
+          printf '.venv/\n__pycache__/\n.pytest_cache/\n.mypy_cache/\n.ruff_cache/\n' >> .git/info/exclude
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+          { echo "VIRTUAL_ENV=$GITHUB_WORKSPACE/.venv"; echo "UV_PROJECT_ENVIRONMENT=$GITHUB_WORKSPACE/.venv"; echo "PIP_REQUIRE_VIRTUALENV=1"; echo "PYTHONDONTWRITEBYTECODE=1"; } >> "$GITHUB_ENV"
+      - name: install
+        if: ${{ !cancelled() }}
+        timeout-minutes: 65
+        run: bash "$RUNNER_TEMP/fc/proofs/run.sh" install
+      - name: "proof 1: installed CLI, hand-built graph  prune and prune --dry-run name the blocked prom"
+        if: ${{ !cancelled() && contains(matrix.entries, ',0,') }}
+        timeout-minutes: 35
+        run: bash "$RUNNER_TEMP/fc/proofs/run.sh" 0
+      - name: "proof 2: generated graphs  each blocked promotion is named once in the real run and the d"
+        if: ${{ !cancelled() && contains(matrix.entries, ',1,') }}
+        timeout-minutes: 35
+        run: bash "$RUNNER_TEMP/fc/proofs/run.sh" 1
+      - name: "proof 3: installed CLI, promotions refused outside the blocked set  a declaration with an"
+        if: ${{ !cancelled() && contains(matrix.entries, ',2,') }}
+        timeout-minutes: 35
+        run: bash "$RUNNER_TEMP/fc/proofs/run.sh" 2
+      - name: "proof 4: shared parent identity  a promotion the pass blocks at that site (forced on a gr"
+        if: ${{ !cancelled() && contains(matrix.entries, ',3,') }}
+        timeout-minutes: 35
+        run: bash "$RUNNER_TEMP/fc/proofs/run.sh" 3
+      - name: "proof 5: shipped test  prune names the survivor declared with an alias or a narrower sele"
+        if: ${{ !cancelled() && contains(matrix.entries, ',4,') }}
+        timeout-minutes: 35
+        run: bash "$RUNNER_TEMP/fc/proofs/run.sh" 4
+      - name: "proof 6: controls  a prune whose promotion stands, or that blocks only an alias re-key, p"
+        if: ${{ !cancelled() && contains(matrix.entries, ',5,') }}
+        timeout-minutes: 35
+        run: bash "$RUNNER_TEMP/fc/proofs/run.sh" 5
+      - name: "proof 7: what prune promotes, keeps and deletes is unchanged on the pinned blocked-promot"
+        if: ${{ !cancelled() && contains(matrix.entries, ',6,') }}
+        timeout-minutes: 35
+        run: bash "$RUNNER_TEMP/fc/proofs/run.sh" 6
+      - name: "proof 8: journey J30 on the lifecycle driver  step 7 s prune prints the line and step 8 r"
+        if: ${{ !cancelled() && contains(matrix.entries, ',7,') }}
+        timeout-minutes: 35
+        run: bash "$RUNNER_TEMP/fc/proofs/run.sh" 7
+      - name: results
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/fc/res"
+          ls -la "$RUNNER_TEMP/fc/res"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proofs-${{ matrix.id }}
+          path: ${{ runner.temp }}/fc/res
+          retention-days: 7

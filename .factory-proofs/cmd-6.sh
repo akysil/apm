@@ -1,0 +1,1 @@
+APM_REAL_HOME_GUARD=0 uv run --extra dev pytest tests/integration/test_prune_generated_local_graphs.py -n 0 -p no:cacheprovider -q -k 'fails_closed_where_a_promotion or never_rekeys or fails_closed_where_tied or promotes_a_declared_survivor'

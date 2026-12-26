@@ -1,0 +1,162 @@
+{
+  "attempt": 2,
+  "by": "review 2",
+  "entries": [
+    {
+      "command": "APM_REAL_HOME_GUARD=0 uv run --extra dev python proofs_7809/minimal_graph.py \"$(uv run --extra dev which apm)\" \"$(mktemp -d)/w\"",
+      "kind": "bug",
+      "name": "installed CLI, hand-built graph: prune and prune --dry-run name the blocked promotion once, the printed step runs, install --frozen then passes, and a prune that blocks nothing prints no step",
+      "variants": [
+        "C1",
+        "C2",
+        "C6",
+        "C7",
+        "C8"
+      ]
+    },
+    {
+      "command": "APM_REAL_HOME_GUARD=0 uv run --extra dev pytest tests/integration/test_prune_generated_local_graphs.py -n 0 -p no:cacheprovider -q -k 'names_a_blocked_promotion and not control'",
+      "keep": [
+        "tests/integration/test_prune_generated_local_graphs.py"
+      ],
+      "kind": "bug",
+      "name": "generated graphs: each blocked promotion is named once in the real run and the dry run, and the printed step converges (alias-drawn child, recorded parent kept too, child that cannot follow)",
+      "variants": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C8"
+      ]
+    },
+    {
+      "command": "APM_REAL_HOME_GUARD=0 uv run --extra dev python proofs_7809/refused_promotions.py \"$(uv run --extra dev which apm)\" \"$(mktemp -d)/w\"",
+      "kind": "bug",
+      "name": "installed CLI, promotions refused outside the blocked set: a declaration with an alias or a selection the row lacks (recorded parent dropped, or kept while something else is pruned), and a second promotion dropped because the refused one keeps the only removal; each is named once in the real run and the dry run, the printed step runs and install --frozen then passes",
+      "variants": [
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C7",
+        "C8"
+      ]
+    },
+    {
+      "command": "APM_REAL_HOME_GUARD=0 uv run --extra dev python proofs_7809/any_block_site.py \"$(mktemp -d)/w\"",
+      "kind": "bug",
+      "name": "shared parent identity: a promotion the pass blocks at that site (forced on a graph where it would stand; everything after the pass is the real code) is named once in the real run and the dry run, and the printed step converges",
+      "variants": [
+        "C5",
+        "C7"
+      ]
+    },
+    {
+      "command": "APM_REAL_HOME_GUARD=0 uv run --extra dev pytest tests/integration/test_prune_transitive_local_orphan_lifecycle.py -n 0 -p no:cacheprovider -q -k keeps_the_chain_when_install_would_record",
+      "keep": [
+        "tests/integration/test_prune_transitive_local_orphan_lifecycle.py"
+      ],
+      "kind": "bug",
+      "name": "shipped test: prune names the survivor declared with an alias or a narrower selection, once, with the step",
+      "variants": [
+        "C10",
+        "C11"
+      ]
+    },
+    {
+      "command": "APM_REAL_HOME_GUARD=0 uv run --extra dev pytest tests/integration/test_prune_generated_local_graphs.py -n 0 -p no:cacheprovider -q -k 'names_a_blocked_promotion and control'",
+      "keep": [
+        "tests/integration/test_prune_generated_local_graphs.py"
+      ],
+      "kind": "keeps-working",
+      "name": "controls: a prune whose promotion stands, or that blocks only an alias re-key, prints no such line",
+      "variants": [
+        "C6"
+      ]
+    },
+    {
+      "command": "APM_REAL_HOME_GUARD=0 uv run --extra dev pytest tests/integration/test_prune_generated_local_graphs.py -n 0 -p no:cacheprovider -q -k 'fails_closed_where_a_promotion or never_rekeys or fails_closed_where_tied or promotes_a_declared_survivor'",
+      "kind": "keeps-working",
+      "name": "what prune promotes, keeps and deletes is unchanged on the pinned blocked-promotion and fail-closed seeds",
+      "variants": [
+        "C9"
+      ]
+    },
+    {
+      "command": "APM_REAL_HOME_GUARD=0 uv run --extra dev pytest tests/lifecycle/journeys/test_journeys.py -n 0 -p no:cacheprovider -q -k J30",
+      "keep": [
+        "tests/lifecycle/journeys/consumer/J30-local-graph-repair.yaml",
+        "tests/lifecycle/journeys/index.yaml"
+      ],
+      "kind": "bug",
+      "name": "journey J30 on the lifecycle driver: step 7's prune prints the line and step 8 runs the printed step, then install --frozen",
+      "variants": [
+        "C1",
+        "C7"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "executable": false,
+      "path": "files/proofs_7809/any_block_site.py",
+      "sha256": "eb4ce4a301b0eea3ef9c9255731f468294cc1f60fb4af2dedf568737f8b8c7e1"
+    },
+    {
+      "executable": false,
+      "path": "files/proofs_7809/minimal_graph.py",
+      "sha256": "9e33a124f0dcbdbc921cfcebc7142de4531500c214f84710987d754220cb8f20"
+    },
+    {
+      "executable": false,
+      "path": "files/proofs_7809/refused_promotions.py",
+      "sha256": "287f6a19c489bf57437bae1a37faa63394cbfd2b7d23beb93531face4e3bf122"
+    }
+  ],
+  "install": "uv sync --extra dev",
+  "plan": {
+    "base": "c4c9fcdd194174e9fa0079ce7183516e1d837d62",
+    "machines": [
+      {
+        "commit": "c4c9fcdd194174e9fa0079ce7183516e1d837d62",
+        "entries": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "id": "base",
+        "install": true,
+        "node": "24",
+        "python": "3.12"
+      },
+      {
+        "commit": "3f300d771421e3dff130acae10194c2004437d02",
+        "entries": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "id": "branch",
+        "install": true,
+        "node": "24",
+        "python": "3.12"
+      }
+    ]
+  },
+  "setup": {
+    "runsOn": "ubuntu-latest",
+    "steps": []
+  },
+  "timeoutMinutes": 30
+}
